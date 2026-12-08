@@ -1,45 +1,29 @@
 # Token Radar, radar-2
 
-A token launch radar: it reads a frozen DefiLlama protocol snapshot, ranks the protocols
-that can still launch a token of their own by an implied value, and shows a reader how to
-farm each one. Static page, no framework, no network: `index.html`, `app.css` and `app.js`
-read `data.js`, which `main.ts` writes from the same board.
+This page is a plain static document, built with no framework and no network calls: once it is built it asks for nothing from outside. Its four files — the page itself, the stylesheet, the dashboard script, and this note — all draw on the same data script the entry program writes out, so the figures you see here and the figures in the board file come from one shared source.
 
 ## The model
 
-```
-implied = round( tvl_usd x 0.25
-  x (1 + clamp(change_7d, -60, 120) / 100 x 0.5)
-  x (0.6 + min(age_days, 1095) / 1095 x 0.4)
-  x (1 + 0.02 x min(chains, 5)) )
+Every ranked row is priced with one shared calculation:
+
+```text
+implied value = round(tvl_usd × 0.25 × (1 + clamp(change_7d, -60, 120) / 100 × 0.5) × (0.6 + min(age_days, 1095) / 1095 × 0.4) × (1 + 0.02 × min(chains, 5)))
 ```
 
-TVL, seven-day growth, tenure with no token, and breadth (how many chains the protocol is
-live on, capped at five, two per cent each). No protocol name is special-cased: one function
-scores every row, and the page recomputes each row to check the number `board.json` carries.
+Four things feed into that figure. The first is the locked value the protocol already holds. The second is how that locked value moved over the past seven days, held inside a band so a single wild week cannot take over the result. The third is how long the protocol has run without a token, with the benefit levelling off after three years. The fourth is how widely it spreads across chains, worth two per cent a chain and stopping at five. A single scoring routine applies this arithmetic to every row, and the page works each row through the same arithmetic again, so any figure carried in the board file gets checked against a fresh calculation before it is shown.
 
 ## What ranks, and what is set aside
 
-The board ranks a protocol only when its record carries no token (no market cap, no
-CoinGecko id, no symbol) and it is not a wrapped, staked or bridged product of a token that
-already trades. That is the house's own watchlist rule, applied to the whole board: WBTC is
-Bitcoin on Ethereum, Binance staked ETH is ETH in a staking product, a bridge is a road
-between two chains' tokens. Those 144 protocols are listed in the Set aside view with the
-reason, never ranked. The 416 protocols whose token already trades are shown in the Live
-token view with their market caps, which are facts, not a model.
+A protocol only earns a place on the ranked board when its record shows no token of its own, and when it is not simply a wrapped, staked, or bridged version of a token that is already trading. Anything failing that test is left off the ranking, and 144 protocols are set aside in that way, each one with its own reason recorded alongside it. The other side of the picture is kept visible too: 416 protocols whose token already trades appear in the live view, together with their market caps, so the ranked names can be read against the market as it stands.
 
 ## The farm plan
 
-Six steps per protocol, derived from its own record (category, chains, TVL, age): the action,
-what it costs and how long it takes. Nothing is a slogan: a lending protocol gets a supply
-step, a DEX gets a liquidity step, a curator gets a vault step, and every plan ends with
-claiming only from the protocol's own published link and keeping a farm log.
+Each ranked protocol carries six steps, and those steps are shaped by that protocol's own record — its category, the chains it runs on, its locked value, and its age. Every step spells out what to do, what it is likely to cost, and how much time it should take. The sequence finishes with two habits that matter more than any single move: claim only through the protocol's own published link, and keep a farm log of everything you did.
 
 ## Run it
 
-```
-mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input <snapshot.json>
+```sh
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input path/to/snapshot.json
 ```
 
-Then open `out/dashboard/index.html`. The board, the detail view and the filtered view are
-the three screenshots in `screenshots/`, taken from this build at 1440x900.
+Open the built dashboard page to browse the board. The three screenshots in the screenshots folder were taken from this build at 1440 by 900 pixels.
