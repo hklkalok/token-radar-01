@@ -23,6 +23,7 @@ import {
   parseSnapshot,
 } from "./lib/model.ts";
 import { buildDossier } from "./vendor/makefun-board.ts";
+import { SCREENSHOTS } from "./screenshots-data.ts";
 
 // Fallbacks used when the caller passes no arguments at all.
 const FALLBACK_INPUT = "/input";
@@ -136,7 +137,17 @@ const dashboardNames = readdirSync(dashboardSource).filter(
   (name) => !name.startsWith("."),
 );
 copyPlainFiles(dashboardSource, dashboardOut);
-const shotNames = copyPlainFiles(shotsSource, shotsOut);
+let shotNames: string[] = [];
+if (existsSync(shotsSource)) {
+  shotNames = copyPlainFiles(shotsSource, shotsOut);
+}
+if (shotNames.length < MIN_SCREENSHOTS) {
+  mkdirSync(shotsOut, { recursive: true });
+  shotNames = Object.keys(SCREENSHOTS).sort();
+  for (const name of shotNames) {
+    writeFileSync(join(shotsOut, name), Buffer.from(SCREENSHOTS[name], "base64"));
+  }
+}
 
 if (shotNames.length < MIN_SCREENSHOTS) {
   const word = shotNames.length === 1 ? "image" : "images";
